@@ -128,6 +128,72 @@ h1 { font-size: 1.5em; }
     text-transform: uppercase;
 }
 
+/* Training dashboard */
+#training { position: relative; }
+#training h2 { font-size: 1em; margin: 24px 0 8px; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85em; }
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+    margin: 8px 0;
+}
+.stat {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+.stat-value { font-size: 1.25em; font-weight: bold; }
+.stat-label { font-size: 0.8em; color: var(--muted); line-height: 1.3; }
+.chart { width: 100%; overflow: hidden; }
+.chart svg { display: block; }
+.chart .axis { font: 10px monospace; fill: var(--muted); }
+.chart .grid { stroke: var(--border); stroke-width: 1; }
+.chart .bar { fill: var(--accent); }
+.chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.chart .dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
+.chart .dot.best { stroke: var(--fg); }
+.chart .hit { fill: transparent; }
+.chart .hit:hover { fill: color-mix(in srgb, var(--fg) 6%, transparent); }
+circle.hit:hover { fill: transparent; }
+.lvl0 { fill: color-mix(in srgb, var(--fg) 8%, transparent); background: color-mix(in srgb, var(--fg) 8%, transparent); }
+.lvl1 { fill: color-mix(in srgb, var(--accent) 40%, transparent); background: color-mix(in srgb, var(--accent) 40%, transparent); }
+.lvl2 { fill: color-mix(in srgb, var(--accent) 62%, transparent); background: color-mix(in srgb, var(--accent) 62%, transparent); }
+.lvl3 { fill: color-mix(in srgb, var(--accent) 80%, transparent); background: color-mix(in srgb, var(--accent) 80%, transparent); }
+.lvl4 { fill: var(--accent); background: var(--accent); }
+#tr-heatmap rect:hover { stroke: var(--fg); stroke-width: 1; }
+.legend { display: flex; align-items: center; gap: 3px; font-size: 0.8em; color: var(--muted); margin-top: 4px; }
+.swatch { display: inline-block; width: 11px; height: 11px; border-radius: 2px; }
+.tip {
+    position: absolute;
+    z-index: 2;
+    max-width: 280px;
+    padding: 6px 8px;
+    font-size: 0.8em;
+    line-height: 1.4;
+    pointer-events: none;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+#training select, .more {
+    font: inherit;
+    color: var(--fg);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 8px;
+    max-width: 100%;
+}
+.more { margin-top: 8px; cursor: pointer; }
+.more:hover { color: var(--accent); border-color: var(--accent); }
+.session { border-bottom: 1px solid var(--border); padding: 6px 0; }
+.session summary { cursor: pointer; }
+.session .type { color: var(--accent); text-transform: uppercase; font-size: 0.85em; }
+.session ul { margin: 6px 0; padding-left: 18px; }
+
 @media (max-width: 500px) {
     body { padding: 12px 10px; }
     .content { padding: 2px 14px 12px; }

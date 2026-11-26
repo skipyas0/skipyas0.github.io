@@ -29,6 +29,7 @@
         <a href="#">Home</a>
         <a href="#about">About</a>
         <a href="#projects">Projects</a>
+        <a href="#training">Training</a>
         <button id="theme-toggle" type="button" aria-label="Toggle dark mode">◐</button>
     </nav>
     <main class="content">
@@ -46,9 +47,28 @@
             <h1>Projects</h1>
             <div id="tiles" class="tiles"></div>
         </section>
+        <section id="training" class="section">
+            <h1>Training</h1>
+            <p id="tr-since" class="muted"></p>
+            <div id="tr-stats" class="stats"></div>
+            <h2>Activity</h2>
+            <div id="tr-heatmap" class="chart"></div>
+            <h2>Sets per week</h2>
+            <div id="tr-weekly" class="chart"></div>
+            <h2>Progress by exercise</h2>
+            <select id="tr-exercise" aria-label="Exercise"></select>
+            <div id="tr-ex-stats" class="stats"></div>
+            <div id="tr-ex-chart" class="chart"></div>
+            <p id="tr-ex-caption" class="muted small"></p>
+            <h2>Sessions</h2>
+            <div id="tr-sessions"></div>
+            <button id="tr-more" type="button" class="more">Show more</button>
+            <div id="tr-tip" class="tip" role="tooltip" hidden></div>
+        </section>
         <article id="post" class="section"></article>
     </main>
 
+    <script src="training.js"></script>
     <script src="site.js"></script>
     <script src="background.js"></script>
 </body>

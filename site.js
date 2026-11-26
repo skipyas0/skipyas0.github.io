@@ -1,5 +1,5 @@
 // Content (from content.json, built from the Obsidian vault by build.py) and routing:
-//   /#  home   |   /#about   |   /#projects   |   /p/<slug>/  a post (its own page, made by build.py)
+//   /#  home   |   /#about   |   /#projects   |   /#training (training.js)   |   /p/<slug>/  a post (its own page, made by build.py)
 const contentReady = fetch('content.json').then(r => r.json());
 
 function escapeHtml(text) {
@@ -59,7 +59,8 @@ function show(sectionId) {
 function route() {
     const [page, slug] = location.hash.slice(1).split('/');
     if (slug) return location.replace(`/p/${slug}/`);   // old #projects/<slug> links
-    show(page === 'about' || page === 'projects' ? page : 'home');
+    show(['about', 'projects', 'training'].includes(page) ? page : 'home');
+    if (page === 'training') Training.show();
 }
 
 const postSlug = location.pathname.match(/^\/p\/([^/]+)/)?.[1];

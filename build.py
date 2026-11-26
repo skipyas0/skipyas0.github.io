@@ -1,20 +1,33 @@
-"""Build the website from the Obsidian vault.
+"""Build the website from the (private) Obsidian vault into _site/.
 
-Writes content.json (all content, rendered in the browser), one page per post at
-p/<slug>/index.html (so shared links get a proper title and preview), and sitemap.xml.
+The vault lives in its own private repo. Only what this script extracts reaches _site/,
+which is the only folder that gets published:
+  _site/content.json          cv + published projects (drafts are skipped)
+  _site/workouts.json         workout stats (see workouts.py; no raw notes, no clock times)
+  _site/p/<slug>/index.html   one page per post, so shared links get a title and preview
+  _site/vault/assets/...      only the images that published content actually uses
+  _site/sitemap.xml + the static site files
 
-Usage: python3 build.py   (no dependencies, runs in the deploy workflow too)
+Usage: python3 build.py [--vault PATH]   (default: ../vault next to this repo, or $VAULT)
+Local preview: python3 build.py && python3 -m http.server -d _site
+No dependencies, runs in the deploy workflow too.
 """
+import argparse
 import html
 import json
+import os
 import re
+import shutil
 import unicodedata
 from pathlib import Path
+from urllib.parse import quote
+
+import workouts
 
 SITE = "https://vojtechklouda.com"
 ROOT = Path(__file__).parent
-VAULT = ROOT / "vault"
-OUT = ROOT / "content.json"
+OUT = ROOT / "_site"
+STATIC = ["index.html", "site.js", "training.js", "background.js", "style.css", "robots.txt"]
 
 
 def parse_value(raw):
@@ -85,21 +98,47 @@ def write_post_pages(projects):
         url = f"{SITE}/p/{p['slug']}/"
         meta = head_meta(f"{p['title']} — Vojtěch Klouda", p["summary"] or p["title"], url,
                          image_url(p["image"]), kind="article")
-        page = ROOT / "p" / p["slug"] / "index.html"
+        page = OUT / "p" / p["slug"] / "index.html"
         page.parent.mkdir(parents=True, exist_ok=True)
         page.write_text(f"{before}{start}\n    {meta}\n    {end}{after}", encoding="utf-8")
 
     urls = [f"{SITE}/"] + [f"{SITE}/p/{p['slug']}/" for p in projects]
-    (ROOT / "sitemap.xml").write_text(
+    (OUT / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + "".join(f"  <url><loc>{html.escape(u)}</loc></url>\n" for u in urls)
         + "</urlset>\n", encoding="utf-8")
 
 
+def copy_used_assets(vault, texts):
+    """Publish only the assets that published text mentions (drafts' images stay private)."""
+    published = "\n".join(texts)
+    copied = []
+    for path in sorted((vault / "assets").glob("*")):
+        if path.is_file() and (path.name in published or quote(path.name) in published):
+            dest = OUT / "vault" / "assets" / path.name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, dest)
+            copied.append(path.name)
+    return copied
+
+
 def main():
+    default_vault = os.environ.get("VAULT") or ROOT.parent / "vault"
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--vault", type=Path, default=Path(default_vault))
+    vault = parser.parse_args().vault.resolve()
+    if not (vault / "cv.md").exists():
+        raise SystemExit(f"No vault at {vault} (expected cv.md there). Pass --vault PATH.")
+
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    OUT.mkdir()
+    for name in STATIC:
+        shutil.copy2(ROOT / name, OUT / name)
+
     projects = []
-    for path in sorted((VAULT / "projects").glob("*.md")):
+    for path in sorted((vault / "projects").glob("*.md")):
         meta, body = split_frontmatter(path.read_text(encoding="utf-8"))
         if meta.get("draft") is True:
             continue
@@ -117,13 +156,24 @@ def main():
         })
     projects.sort(key=lambda p: p["date"], reverse=True)
 
-    _, cv = split_frontmatter((VAULT / "cv.md").read_text(encoding="utf-8"))
-    OUT.write_text(json.dumps({"cv": cv.strip(), "projects": projects}, ensure_ascii=False, indent=1),
-                   encoding="utf-8")
+    _, cv = split_frontmatter((vault / "cv.md").read_text(encoding="utf-8"))
+    (OUT / "content.json").write_text(
+        json.dumps({"cv": cv.strip(), "projects": projects}, ensure_ascii=False, indent=1),
+        encoding="utf-8")
     write_post_pages(projects)
-    print(f"Built content.json and {len(projects)} post pages:")
+    assets = copy_used_assets(vault, [cv] + [p["body"] + "\n" + p["image"] for p in projects])
+
+    sessions, warnings = workouts.load(vault / "workouts")
+    (OUT / "workouts.json").write_text(
+        json.dumps({"sessions": sessions}, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8")
+
+    print(f"Built {OUT}/ from {vault}")
+    print(f"  {len(projects)} post pages, {len(assets)} assets, {len(sessions)} workouts")
     for p in projects:
         print(f"  {SITE}/p/{p['slug']}/")
+    for w in warnings:
+        print(f"  warning: {w}")
 
 
 if __name__ == "__main__":
