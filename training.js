@@ -1,5 +1,5 @@
 // Training dashboard (/#training), drawn from workouts.json (built from the private vault by workouts.py).
-// Session: {date: 'YYYY-MM-DD', type?, min?, ex: [[name, [{w, r, e, d, t}, ...]], ...]}
+// Session: {date: 'YYYY-MM-DD', type, min?, ex: [[name, [{w, r, rir, f, d, t}, ...]], ...]}  (f: failed last rep)
 const Training = (() => {
     const DAY = 86400000;
     const el = id => document.getElementById(id);
@@ -13,9 +13,14 @@ const Training = (() => {
     const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / DAY);
     const sets = s => s.ex.reduce((n, [, xs]) => n + xs.length, 0);
     const tonnage = s => s.ex.reduce((t, [, xs]) => t + xs.reduce((a, x) => a + (x.w > 0 && x.r ? x.w * x.r : 0), 0), 0);
-    const e1rm = x => x.w > 0 && x.r > 0 && x.r <= 12 ? x.w * (1 + x.r / 30) : 0;   // Epley
-    const setText = x => x.w != null && x.r != null ? `${x.w}×${x.r}` :
-        [['w', ''], ['r', ' reps'], ['d', ' m'], ['t', ' s']].filter(([k]) => x[k] != null).map(([k, u]) => x[k] + u).join(' ');
+    // Epley on reps to failure (reps + reps in reserve), trusted up to 12
+    const e1rm = x => {
+        const reps = (x.r || 0) + (x.rir || 0);
+        return x.w > 0 && x.r > 0 && reps <= 12 ? x.w * (1 + reps / 30) : 0;
+    };
+    const rirText = x => x.rir != null ? ` @${x.rir}${x.f ? '!' : ''}` : '';
+    const setText = x => (x.w != null && x.r != null ? `${x.w}×${x.r}` :
+        [['w', ''], ['r', ' reps'], ['d', ' m'], ['t', ' s']].filter(([k]) => x[k] != null).map(([k, u]) => x[k] + u).join(' ')) + rirText(x);
 
     let sessions = [], loaded = null, shownSessions = 8;
 
@@ -180,7 +185,7 @@ const Training = (() => {
         });
         box.innerHTML = `<svg width="${width}" height="${height}" role="img" aria-label="${esc(name)}: ${by1rm ? 'estimated 1RM' : 'most reps'} per session">${svg}</svg>`;
         el('tr-ex-caption').textContent = by1rm
-            ? 'Best estimated one-rep max per session (Epley, sets up to 12 reps). For bodyweight moves, W is the added weight.'
+            ? 'Best estimated one-rep max per session (Epley on reps + reps in reserve, up to 12). For bodyweight moves, W is the added weight. Sets read as weight×reps @RIR, ! = failure.'
             : 'Most reps in a set, per session.';
     }
 

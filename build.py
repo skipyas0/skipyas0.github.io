@@ -123,6 +123,18 @@ def copy_used_assets(vault, texts):
     return copied
 
 
+def exercise_aliases(folder):
+    """{spelling: canonical} from Exercises/<Canonical>.md and its `aliases` property."""
+    table = {}
+    for path in sorted(folder.glob("*.md")):
+        meta, _ = split_frontmatter(path.read_text(encoding="utf-8"))
+        names = meta.get("aliases") or []
+        for name in [path.stem] + (names if isinstance(names, list) else [names]):
+            if name:
+                table[str(name)] = path.stem
+    return table
+
+
 def main():
     default_vault = os.environ.get("VAULT") or ROOT.parent / "vault"
     parser = argparse.ArgumentParser()
@@ -163,7 +175,7 @@ def main():
     write_post_pages(projects)
     assets = copy_used_assets(vault, [cv] + [p["body"] + "\n" + p["image"] for p in projects])
 
-    sessions, warnings = workouts.load(vault / "workouts")
+    sessions, warnings = workouts.load(vault / "workouts", exercise_aliases(vault / "Exercises"))
     (OUT / "workouts.json").write_text(
         json.dumps({"sessions": sessions}, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8")
